@@ -1,0 +1,13 @@
+[package]
+name = "sha256s"
+version = "0.1.0"
+edition = "2021"
+authors = ["itisuka"]
+license = "MIT"
+description = "Streaming SHA-256 for files and standard input"
+
+[dependencies]
+
+[[bin]]
+name = "sha256s"
+path = "src/main.rs"
