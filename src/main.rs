@@ -96,3 +96,50 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|item| item.to_string()).collect()
+    }
+
+    #[test]
+    fn defaults_apply() {
+        let opts = parse_args(args(&["a.bin"])).unwrap();
+        assert_eq!(opts.chunk, DEFAULT_CHUNK);
+        assert!(!opts.quiet);
+        assert_eq!(opts.files, vec!["a.bin".to_string()]);
+    }
+
+    #[test]
+    fn chunk_flag_accepts_two_forms() {
+        let spaced = parse_args(args(&["--chunk", "4096", "a.bin"])).unwrap();
+        let joined = parse_args(args(&["--chunk=4096", "a.bin"])).unwrap();
+        assert_eq!(spaced.chunk, 4096);
+        assert_eq!(joined.chunk, 4096);
+    }
+
+    #[test]
+    fn quiet_flag_sets_field() {
+        let opts = parse_args(args(&["-q", "a.bin"])).unwrap();
+        assert!(opts.quiet);
+    }
+
+    #[test]
+    fn missing_file_is_rejected() {
+        assert!(parse_args(args(&["--quiet"])).is_err());
+    }
+
+    #[test]
+    fn unknown_flag_is_rejected() {
+        assert!(parse_args(args(&["--nope", "a.bin"])).is_err());
+    }
+
+    #[test]
+    fn dash_is_kept_as_file() {
+        let opts = parse_args(args(&["-"])).unwrap();
+        assert_eq!(opts.files, vec!["-".to_string()]);
+    }
+}

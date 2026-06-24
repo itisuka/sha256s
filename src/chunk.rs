@@ -52,3 +52,55 @@ pub fn hash_reader<R: Read>(mut reader: R, chunk: usize) -> io::Result<String> {
     for_each_chunk(&mut reader, chunk, |part| hasher.update(part))?;
     Ok(hasher.hex_digest())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_rejects_zero() {
+        assert!(parse_chunk("0").is_err());
+    }
+
+    #[test]
+    fn parse_rejects_text() {
+        assert!(parse_chunk("64k").is_err());
+    }
+
+    #[test]
+    fn parse_accepts_bounds() {
+        assert_eq!(parse_chunk("1").unwrap(), MIN_CHUNK);
+        assert_eq!(parse_chunk("8388608").unwrap(), MAX_CHUNK);
+    }
+
+    #[test]
+    fn parse_rejects_oversize() {
+        assert!(parse_chunk("8388609").is_err());
+    }
+
+    #[test]
+    fn chunks_reassemble_input() {
+        let data: Vec<u8> = (0..1000u32).map(|i| (i % 97) as u8).collect();
+        let mut seen = Vec::new();
+        let total = for_each_chunk(&data[..], 64, |part| seen.extend_from_slice(part)).unwrap();
+        assert_eq!(total, 1000);
+        assert_eq!(seen, data);
+    }
+
+    #[test]
+    fn zero_size_is_clamped() {
+        let data = b"abc";
+        let mut count = 0usize;
+        for_each_chunk(&data[..], 0, |part| count += part.len()).unwrap();
+        assert_eq!(count, 3);
+    }
+
+    #[test]
+    fn reader_hash_matches_vector() {
+        let digest = hash_reader(&b"abc"[..], 2).unwrap();
+        assert_eq!(
+            digest,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+}
